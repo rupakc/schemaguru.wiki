@@ -70,7 +70,8 @@ holds the same list, and a test keeps that file equal to the codes the source em
 | `SG106` | a connection URL could not be opened (no FactLang connect, no built-in driver) |
 | `SG107` | the object given as a connector is not one SchemaGuru can use, or its dialect cannot be told (ConfigError naming the accepted types) |
 | `SG108` | an installed plugin (entry point schemaguru.<point>) failed to load and was skipped |
-| `SG109` | a value cannot be inlined for a host without bind parameters (a backslash, NUL, non-scalar or non-finite value); the probe is refused |
+| `SG109` | a value cannot be inlined for a host without bind parameters (a backslash, NUL, non-scalar or non-finite value, or a `'` on BigQuery/Databricks, whose literals have no doubled-quote form); the probe is refused |
+| `SG110` | the crawl stopped at `Budget.crawl_bytes` (billed metadata bytes, where the reader reports them); its checkpoint is kept and the next crawl resumes |
 
 ### SG2xx: Overlays
 
@@ -96,6 +97,7 @@ holds the same list, and a test keeps that file equal to the codes the source em
 | `SG303` | a measurement probe failed (fact ERROR for that subject only) |
 | `SG304` | the installed FactLang does not provide a needed measurement capability |
 | `SG305` | a table asked to be measured is not in the store (crawl it first) |
+| `SG306` | a background measurement drain failed and is retried with backoff (one diagnostic per distinct error, credentials scrubbed) |
 
 ### SG4xx: Drafting and LLM
 
@@ -117,6 +119,7 @@ holds the same list, and a test keeps that file equal to the codes the source em
 | `SG503` | filter text was checked for syntax only: FactLang lacks parse_filter |
 | `SG504` | a context view exceeds its token budget: the always-on blocks do not fit |
 | `SG505` | info: how many values or text spans the value policy masked in a view |
+| `SG507` | a `sampling.per_glob` entry matches no stored table (globs are case-insensitive): its value mode applies to nothing; check the glob for a typo |
 
 ### SG6xx: Graph
 
@@ -152,13 +155,13 @@ holds the same list, and a test keeps that file equal to the codes the source em
 | `SG809` | server: a refresh is already running on this store (HTTP 409) |
 | `SG810` | server: unexpected internal error; details are logged, not returned (HTTP 500) |
 | `SG811` | server: no usable bearer tokens configured (missing, too short, or unknown role) |
-| `SG812` | server: MCP over streamable HTTP is unavailable in this build (HTTP 501) |
+| `SG812` | server: MCP over streamable HTTP needs the `mcp` extra, or its session manager is not running (HTTP 501 / 503) |
 
 ## Common ones and what to do
 
 | You see | Usually means | Do |
 |---|---|---|
-| `SG304` | FactLang lacks `Checker.measure` (before FactLang 0.1.0) or no connector | upgrade FactLang; meanwhile overlays, scoping and rendering work |
+| `SG304` | the installed FactLang lacks `Checker.measure`, or there is no connector | upgrade FactLang; meanwhile overlays, scoping and rendering work |
 | `SG301` | one probe is estimated over `max_bytes_per_probe` | raise the cap for that run, or let [[Sampling]] apply |
 | `SG302` | the run's byte total is spent | the rest is queued; run again later or raise `max_bytes_total` |
 | `SG203` | an overlay names a table the store does not have | crawl first, check the name, or remove the entry |
