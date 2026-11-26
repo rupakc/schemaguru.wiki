@@ -48,8 +48,10 @@ definition over 1,000,000 characters is skipped before parsing. On Linux the wor
 ## Privacy
 
 The raw definition text lives in memory only while it is parsed. The store keeps the lineage
-facts, a sha256 of the definition (so an unchanged view is not parsed again) and a template of it
-with every literal replaced by a placeholder. Nothing raw is persisted, logged, rendered, put in a
+facts, a sha256 of the definition plus the relation names it reads (so an unchanged view whose
+names still resolve the same way is not parsed again) and a template of it
+with every literal replaced by a placeholder (`"..."` too, in dialects where it can be a string:
+BigQuery, Databricks/Spark, Hive, MySQL/MariaDB, T-SQL, unknown). Nothing raw is persisted, logged, rendered, put in a
 diagnostic or sent to an LLM. See [[PII-and-Sampling-Policy]] and [[Security]].
 
 ## What an agent sees
@@ -78,6 +80,11 @@ diagnostic or sent to an LLM. See [[PII-and-Sampling-Policy]] and [[Security]].
   date changes.
 - A custom store without the lineage index answers downstream queries with `SG705`
   ([[Extending-Store]]).
+- The worker is started as `sys.executable -m schemaguru.lineage.worker`: under an embedded or
+  frozen interpreter, or with a `sys.path` extended only at runtime, every view fails closed with
+  `SG211 worker_died`.
+- If the reader's `view_definitions` call fails (`SG102`), that batch's views keep their last
+  parsed lineage; a view answered without a definition loses it (`SG211 definition_unavailable`).
 
 Diagnostics: `SG211` (a definition could not be parsed), `SG212` (extra missing), `SG213` (an
 ignore matches nothing), `SG214` (no `compiled_code`), `SG215` (dbt nodes disagree), `SG705`
